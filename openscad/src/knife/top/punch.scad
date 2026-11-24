@@ -1,3 +1,7 @@
+/*
+	상판: 칼/가위 구멍 형상과 구멍 영역 크기 계산 (#88, top/common.scad 수용)
+	원점은 구멍 영역의 좌하단
+*/
 use <MCAD/boxes.scad>
 
 include	<../../common/constants.scad>

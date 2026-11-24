@@ -1,3 +1,7 @@
+/*
+	상판: 형상 (#88, top/landscape.scad 수용)
+	배치는 top-place.scad 의 landscape*p 래퍼가 맡는다
+*/
 use <MCAD/boxes.scad>
 
 include	<../../common/constants.scad>
@@ -5,7 +9,8 @@ include	<../knife-data.scad>
 use <../../common/library.scad>
 use <../../common/library_text.scad>
 
-use <common.scad>
+use <punch.scad>
+use <top-place.scad>
 use <../../common/utils.scad>
 
 PALETTE = [
@@ -29,16 +34,17 @@ COLOR_NAME = object([
 ]);
 function colorName(name) = is_undef(COLOR_NAME[name]) ? name : COLOR_NAME[name];
 
-//	인자가 없으면 data 의 값을 쓴다 (기존 호출부 landscape(thick, margin, delta) 호환)
+//	인자가 없으면 data 의 값을 쓴다
 function landscapeThick(thick, data)	= is_undef(thick) ? data["상판.크기"].z : thick;
 function landscapeMargin(margin, data)	= is_undef(margin) ? data["상판.여백"] : margin;
 function landscapeDelta(delta, data)	= is_undef(delta) ? data["칼구멍.간격"] : delta;
 
-// export
+// export: 상판 외곽 크기
 function landscapeSize(thick, margin, delta, data = DEFAULT) = let(
 	m = landscapeMargin(margin, data)
 )	coreSize(landscapeDelta(delta, data), landscapeThick(thick, data), data) + [m * 2, m * 2, 0];
 
+//	확인용 식도: p = [날두께, 날너비, 날길이], q = 손잡이
 module chefsKnife(p, q) {
 	difference() {
 		union() {
@@ -53,39 +59,6 @@ module chefsKnife(p, q) {
 	translate([0, (p[1] - q[1]) / 2, p[2] / 2 + q[2] / 2]) cube(q, true);
 }
 
-//	─── 배치 래퍼 ───────────────────────────────────────────────
-//	칼구멍 영역의 원점(좌하단)으로 옮긴다
-module landscape0p(margin) {
-	translate([margin, margin, 0])
-	children();
-}
-
-//	손잡이 가이드 위치: 식도 구멍들을 thick 만큼 둘러싼다
-module landscape1p(thick, margin, delta, data) {
-	translate([margin + chefsInfo(delta, data)[0] - thick, margin - thick, 0])
-	children();
-}
-
-//	빵칼 등받이 위치: 빵칼 구멍 시작점(칼구멍 영역 원점 + 빵칼.시작)에 맞춘다
-module landscape2p(thick, margin, data) {
-	translate([margin + data["칼구멍.빵칼.시작"], margin - thick / 2 + data["상판.등받이.두께"], thick])
-	children();
-}
-
-//	좌우 끝면 나사구멍 위치: side = 0 왼쪽, 1 오른쪽 / row = 0 앞, 1 뒤
-module landscape3p(base, thick, side, row) {
-	translate([side == 0 ? -EPSILON : base.x + EPSILON, row == 0 ? thick / 2 : base.y - thick / 2, thick / 2])
-	rotate([0, side == 0 ? 90 : -90, 0])
-	children();
-}
-
-//	서명 위치: 상판 윗면, 손잡이 가이드 왼쪽의 칼구멍 앞 여백 (오른쪽 정렬)
-module landscape4p(thick, margin, delta, data) {
-	translate([margin + chefsInfo(delta, data)[0] - thick - margin / 2, margin / 4, thick])
-	children();
-}
-
-//	─── 형상 ────────────────────────────────────────────────────
 //	상판 본체
 module landscape_plate(base, thick, data) {
 	echo(str("상판 본체::", parent_module(0), ".", parent_module(1), "(", base, ")"));
@@ -137,14 +110,11 @@ module landscape_hole(data) {
 }
 
 //	확인용 식도 (유령)
-module landscape_ghost(thick, margin, delta, data) {
-	p = data["상판.유령칼.날"];
-	q = data["상판.유령칼.손잡이"];
-	%translate([chefsInfo(delta, data)[0] + margin + 44.5, margin + 23.5, -p[2] / 2 + data["상판.손잡이.높이"] + 1])
-		rotate([0, 0, 180])
-		chefsKnife(p, q);
+module landscape_ghost(data) {
+	%chefsKnife(data["상판.유령칼.날"], data["상판.유령칼.손잡이"]);
 }
 
+//	상판 조립: 형상 모듈을 배치 래퍼로 얹는다
 module landscape(thick, margin, delta, data = DEFAULT) {
 	t = landscapeThick(thick, data);
 	m = landscapeMargin(margin, data);
@@ -177,39 +147,8 @@ module landscape(thick, margin, delta, data = DEFAULT) {
 			landscape_hole(data);
 	}
 
-	landscape_ghost(t, m, d, data);
+	landscape5p(m, d, data)
+	landscape_ghost(data);
 }
 
-module landscapePrototype(param, data = DEFAULT) {
-	size = landscapeSize(param[0], param[1], param[2], data);
-	cube(size);
-	note_type_2("Prototype", size);
-}
-
-module build(target, step, data = DEFAULT) {
-	echo("landscape build start: ", target, step);
-
-	if (!$preview) {
-		$fn = 360;
-	}
-
-	thick = data["상판.크기"].z;
-	margin = data["상판.여백"];
-	delta = data["칼구멍.간격"];
-	param = [thick, margin, delta];
-
-	if (target == 1) {
-		landscape(thick, margin, delta, data);
-	} else if (target == 2) {
-		landscapePrototype(param, data);
-	}
-
-	echo("landscape build done: ", target, step);
-}
-
-target = 1;
-build(target, $t);
-/*
-# in HOME(project root, ie. .../resouce3d)
-C:\apps\openscad-2021.01\openscad.exe --export-format asciistl -o C:\src\eclipse-workspace\resource3d\stl\landscape.stl -D target=1 C:\src\eclipse-workspace\resource3d\knife\top\landscape.scad
-*/
+landscape();
