@@ -6,10 +6,10 @@
 */
 include	<../knife-data.scad>
 
-use <../top/top.scad>
+use <../table-top/table-top.scad>
 
 //	지지대 판을 x 방향으로 뒤집는다 (왼쪽 지지대용). 뒤집은 뒤에도 x 는 0 ~ 기초.길이
-module middle_mirror_p(data = DEFAULT) {
+module middle_support_mirror_p(data = DEFAULT) {
 	translate([data["기초.길이"], 0, 0])
 	mirror([1, 0, 0])
 	children();
@@ -18,7 +18,7 @@ module middle_mirror_p(data = DEFAULT) {
 //	오른쪽 지지대를 세운다 (y = 상판.크기.x 쪽)
 //	왼쪽 지지대와 xz 단면이 겹치도록 이동한다 (어떤 기초.각도.앞 에서도)
 //		x = (기초.중복 - 기초.길이) * cos(앞), z = 기초.중복 - 기초.길이 * sin(앞)
-module middle_right_p(data = DEFAULT) {
+module middle_support_right_p(data = DEFAULT) {
 	angle = data["기초.각도.앞"];
 	translate([(data["기초.중복"] - data["기초.길이"]) * cos(angle), data["상판.크기"].x, data["기초.중복"] - data["기초.길이"] * sin(angle)])
 	rotate([0, 180 - angle, 0])
@@ -27,8 +27,8 @@ module middle_right_p(data = DEFAULT) {
 	children();
 }
 
-//	왼쪽 지지대를 세운다 (y = 0 쪽). 판은 middle_mirror_p 로 뒤집은 것을 받는다
-module middle_left_p(data = DEFAULT) {
+//	왼쪽 지지대를 세운다 (y = 0 쪽). 판은 middle_support_mirror_p 로 뒤집은 것을 받는다
+module middle_support_left_p(data = DEFAULT) {
 	translate([data["기초.중복"] * cos(data["기초.각도.앞"]), 0, 0])
 	rotate([90, 0, 0])
 	translate([0, data["기초.중복"], 0])
@@ -37,13 +37,13 @@ module middle_left_p(data = DEFAULT) {
 }
 
 //	상판을 지지대 위에 기울여 얹는다
-module middle_top_p(data = DEFAULT) {
+module middle_support_table_top_p(data = DEFAULT) {
 	y = data["기초.중복"];
 	angle = data["기초.각도.앞"];
 
 	translate([y * cos(angle), 0, y])
 	rotate([0, angle, 0])
-	translate([landscapeSize(undef, undef, undef, data).y, 0, 0])
+	translate([tableTopSize(undef, undef, undef, data).y, 0, 0])
 	rotate([0, 0, 90])
 	children();
 }

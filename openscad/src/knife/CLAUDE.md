@@ -17,7 +17,7 @@ Ender-3로 3D 프린트하도록 설계된, 그릇건조대 형태의 칼꽂이(
 OpenSCAD를 직접 실행하는 것 외에 별도의 빌드 시스템은 없다. 자동화된 테스트도 없다 — 정확성은 `.scad` 파일을 OpenSCAD GUI에서 열어(F5로 라이브 프리뷰) 렌더링 결과를 눈으로 확인하고, STL로 내보낸 뒤 육안 확인/슬라이싱으로 검증한다.
 
 - 맵(`object()`)을 쓰므로 OpenSCAD 개발판에서 실험 기능 `object-function`을 켜야 한다 (CLI: `--enable=object-function`).
-- **파일을 대화식으로 프리뷰/편집**: OpenSCAD GUI에서 연다. 폴더별 형상 파일(`top/top.scad`, `middle/middle.scad`, `bottom/bottom.scad`, `wall/wall.scad`)은 각자 자기 자신의 샘플 호출로 끝나므로, 단독으로 열어서 렌더링할 수 있다.
+- **파일을 대화식으로 프리뷰/편집**: OpenSCAD GUI에서 연다. 폴더별 형상 파일(`table-top/table-top.scad`, `middle-support/middle-support.scad`, `bottom-support/bottom-support.scad`, `wall/wall.scad`)은 각자 자기 자신의 샘플 호출로 끝나므로, 단독으로 열어서 렌더링할 수 있다.
 - **CLI에서 내보내기**:
   ```
   openscad --enable=object-function -o out.stl -D command=<n> knife-main.scad
@@ -26,17 +26,17 @@ OpenSCAD를 직접 실행하는 것 외에 별도의 빌드 시스템은 없다.
 
 ## 아키텍처
 
-**하드코딩이 아닌 데이터 기반 설계.** 거의 모든 모듈이 개별 인자 대신 하나의 `data` 맵을 인자로 받는다. 이 맵은 `object([[key, value], ...])`로 만들어지고 `data["key"]`로 조회한다. 키는 물리량을 나타내는 한글 문구다(예: `"몸체.회전"` = 몸체 회전, `"기초.두께"` = 기초 두께, `"벽.위치.1"` = 벽 위치 1) — 점(`.`)으로 구분된 이름은 관련된 필드들을 느슨하게 그룹핑한다. `knife-data.scad`가 기준이 되는 `DEFAULT` 맵을 정의한다: `DEFAULT0`는 직접 작성한 기본값들을 담고, `DEFAULT`는 여기서 몇 가지 계산된 필드를 파생시킨다. 치수를 추가할 때는 `DEFAULT`가 아니라 `DEFAULT0`를 확장해야 한다. 형상과 무관한 미리보기/출력판 배치 값은 해당 배치 파일 안의 맵(예: `bottom/bottom-place.scad`의 `BOTTOM_LAYOUT`)에 둔다.
+**하드코딩이 아닌 데이터 기반 설계.** 거의 모든 모듈이 개별 인자 대신 하나의 `data` 맵을 인자로 받는다. 이 맵은 `object([[key, value], ...])`로 만들어지고 `data["key"]`로 조회한다. 키는 물리량을 나타내는 한글 문구다(예: `"몸체.회전"` = 몸체 회전, `"기초.두께"` = 기초 두께, `"벽.위치.1"` = 벽 위치 1) — 점(`.`)으로 구분된 이름은 관련된 필드들을 느슨하게 그룹핑한다. `knife-data.scad`가 기준이 되는 `DEFAULT` 맵을 정의한다: `DEFAULT0`는 직접 작성한 기본값들을 담고, `DEFAULT`는 여기서 몇 가지 계산된 필드를 파생시킨다. 치수를 추가할 때는 `DEFAULT`가 아니라 `DEFAULT0`를 확장해야 한다. 형상과 무관한 미리보기/출력판 배치 값은 해당 배치 파일 안의 맵(예: `bottom-support/bottom-support-place.scad`의 `BOTTOM_SUPPORT_LAYOUT`)에 둔다.
 
-**형상과 배치의 분리 (#88).** 폴더마다 `xxx.scad`는 형상만, `xxx-place.scad`는 `children()`을 위치/회전/대칭만 하는 배치 래퍼만 둔다. 형상 모듈은 부품을 자신만의 로컬 좌표계에서 그리고, 형상 모듈 안의 `translate`/`rotate`는 부품 자체를 짜는 데만 쓴다. 부품을 놓는 일은 배치 래퍼가 맡는다. `knife-main.scad`의 `main()`이 이 패턴을 보여준다: 배치 래퍼를 체이닝하고, 그 자식으로 형상 모듈(`middle_assembly`, `foot` 등)을 호출한다.
+**형상과 배치의 분리 (#88).** 폴더마다 `xxx.scad`는 형상만, `xxx-place.scad`는 `children()`을 위치/회전/대칭만 하는 배치 래퍼만 둔다. 형상 모듈은 부품을 자신만의 로컬 좌표계에서 그리고, 형상 모듈 안의 `translate`/`rotate`는 부품 자체를 짜는 데만 쓴다. 부품을 놓는 일은 배치 래퍼가 맡는다. `knife-main.scad`의 `main()`이 이 패턴을 보여준다: 배치 래퍼를 체이닝하고, 그 자식으로 형상 모듈(`middle_support_assembly`, `foot` 등)을 호출한다.
 
 **파일 구조 / 의존 방향** (브랜치 `knife2`):
 - `knife-main.scad` — 최상위 진입점. 아래의 모듈들을 `use`하고 `main(command)`에서 구동한다.
 - `knife-data.scad` — 공유 파라미터 맵(`DEFAULT0`/`DEFAULT`). 전역 변수가 보이도록 `use`가 아니라 `include`된다.
 - `knife-place.scad` — 묶음끼리의 배치 래퍼 (`body_p`: 몸체를 벽 단 위에 얹는다).
-- `top/` — 상판. `top.scad`(상판 형상과 조립 `landscape()`), `punch.scad`(README 실측 날 치수로 크기가 정해지는 칼/가위 구멍 `punch()`와 구멍 영역 크기 계산), `top-place.scad`.
-- `middle/` — 중간 지지대. `middle.scad`(지지대 판 `middle()`, 몸체 조립 `middle_assembly()`), `middle-place.scad`(좌우 세우기, 좌우 대칭, 상판 얹기).
-- `bottom/` — 하부 지지대. `bottom.scad`(기둥/가로대/다리/연결대 조각과 틀 조립, 출력판), `bottom-place.scad`.
+- `table-top/` — 상판(TableTop). `table-top.scad`(상판 형상과 조립 `table_top()`), `punch.scad`(README 실측 날 치수로 크기가 정해지는 칼/가위 구멍 `punch()`와 구멍 영역 크기 계산), `table-top-place.scad`.
+- `middle-support/` — 중간 지지대. `middle-support.scad`(지지대 판 `middle_support()`, 몸체 조립 `middle_support_assembly()`), `middle-support-place.scad`(좌우 세우기, 좌우 대칭, 상판 얹기).
+- `bottom-support/` — 하부 지지대. `bottom-support.scad`(기둥/가로대/다리/연결대 조각과 틀 조립, 출력판), `bottom-support-place.scad`.
 - `wall/` — 공용(벽). `wall.scad`(벽 `wall()`, 벽 경계를 따르는 다리 `foot()`), `wall-place.scad`.
 - `../../common/` (`openscad/src/common`, `openscad/src/*`의 모든 프로젝트가 공유) — `constants.scad`(`EPSILON`, `FN`, `HR`, 너트/볼트 반지름 등 전역 상수 — `include`로 사용하며 이 상수들을 로컬에서 다시 정의하지 않는다), `library_function.scad`(`object`/`get` 맵 헬퍼 — `use`로 사용), `library.scad`, `library_text.scad`(`note()` 주석 텍스트 헬퍼), `library_cube.scad` 등.
 

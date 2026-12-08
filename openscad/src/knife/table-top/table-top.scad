@@ -1,6 +1,6 @@
 /*
 	상판: 형상 (#88, top/landscape.scad 수용)
-	배치는 top-place.scad 의 landscape*p 래퍼가 맡는다
+	배치는 table-top-place.scad 의 table_top_*_p 래퍼가 맡는다
 */
 use <MCAD/boxes.scad>
 
@@ -10,7 +10,7 @@ use <../../common/library.scad>
 use <../../common/library_text.scad>
 
 use <punch.scad>
-use <top-place.scad>
+use <table-top-place.scad>
 use <../../common/utils.scad>
 
 PALETTE = [
@@ -35,14 +35,14 @@ COLOR_NAME = object([
 function colorName(name) = is_undef(COLOR_NAME[name]) ? name : COLOR_NAME[name];
 
 //	인자가 없으면 data 의 값을 쓴다
-function landscapeThick(thick, data)	= is_undef(thick) ? data["상판.크기"].z : thick;
-function landscapeMargin(margin, data)	= is_undef(margin) ? data["상판.여백"] : margin;
-function landscapeDelta(delta, data)	= is_undef(delta) ? data["칼구멍.간격"] : delta;
+function tableTopThick(thick, data)	= is_undef(thick) ? data["상판.크기"].z : thick;
+function tableTopMargin(margin, data)	= is_undef(margin) ? data["상판.여백"] : margin;
+function tableTopDelta(delta, data)	= is_undef(delta) ? data["칼구멍.간격"] : delta;
 
 // export: 상판 외곽 크기
-function landscapeSize(thick, margin, delta, data = DEFAULT) = let(
-	m = landscapeMargin(margin, data)
-)	coreSize(landscapeDelta(delta, data), landscapeThick(thick, data), data) + [m * 2, m * 2, 0];
+function tableTopSize(thick, margin, delta, data = DEFAULT) = let(
+	m = tableTopMargin(margin, data)
+)	coreSize(tableTopDelta(delta, data), tableTopThick(thick, data), data) + [m * 2, m * 2, 0];
 
 //	확인용 식도: p = [날두께, 날너비, 날길이], q = 손잡이
 module chefsKnife(p, q) {
@@ -60,7 +60,7 @@ module chefsKnife(p, q) {
 }
 
 //	상판 본체
-module landscape_plate(base, thick, data) {
+module table_top_plate(base, thick, data) {
 	echo(str("상판 본체::", parent_module(0), ".", parent_module(1), "(", base, ")"));
 
 	translate([base.x / 2, base.y / 2, thick / 2])
@@ -69,7 +69,7 @@ module landscape_plate(base, thick, data) {
 }
 
 //	서명: 윗면 돋을새김. 원점은 글자 오른쪽 기준선
-module landscape_sign(data) {
+module table_top_sign(data) {
 	echo(str("서명::", parent_module(0), ".", parent_module(1), "(", data["상판.서명"], ")"));
 
 	color(colorName(data["상판.서명.색상"]))
@@ -78,7 +78,7 @@ module landscape_sign(data) {
 }
 
 //	손잡이 가이드 + 손잡이 등받이. 원점은 가이드의 좌하단
-module landscape_handle(base, thick, margin, delta, data) {
+module table_top_handle(base, thick, margin, delta, data) {
 	x = chefsInfo(delta, data)[1] + thick * 2;
 	y = base.y / 2;
 	z = data["상판.손잡이.높이"];
@@ -96,7 +96,7 @@ module landscape_handle(base, thick, margin, delta, data) {
 }
 
 //	빵칼 등받이. 원점은 등받이의 좌하단
-module landscape_bread_back(data) {
+module table_top_bread_back(data) {
 	size = [data["상판.빵칼등받이.길이"], data["상판.등받이.두께"], data["상판.등받이.높이"]];
 	echo(str("빵칼 등받이::", parent_module(0), ".", parent_module(1), "(", size, ")"));
 
@@ -105,50 +105,50 @@ module landscape_bread_back(data) {
 }
 
 //	나사구멍 하나 (z 방향)
-module landscape_hole(data) {
+module table_top_hole(data) {
 	cylinder(data["상판.나사.깊이"], RADIUS_HOLE_NUT_25, RADIUS_HOLE_NUT_25, $fn = $preview ? 16 : 360);
 }
 
 //	확인용 식도 (유령)
-module landscape_ghost(data) {
+module table_top_ghost(data) {
 	%chefsKnife(data["상판.유령칼.날"], data["상판.유령칼.손잡이"]);
 }
 
 //	상판 조립: 형상 모듈을 배치 래퍼로 얹는다
-module landscape(thick, margin, delta, data = DEFAULT) {
-	t = landscapeThick(thick, data);
-	m = landscapeMargin(margin, data);
-	d = landscapeDelta(delta, data);
-	base = landscapeSize(t, m, d, data);	//	상판
+module table_top(thick, margin, delta, data = DEFAULT) {
+	t = tableTopThick(thick, data);
+	m = tableTopMargin(margin, data);
+	d = tableTopDelta(delta, data);
+	base = tableTopSize(t, m, d, data);	//	상판
 	echo(str("상판::", parent_module(0), ".", parent_module(1), "(", t, ", ", m, ", ", d, ")"), base = base);
 
 	difference() {
 		union() {
-			landscape_plate(base, t, data);
+			table_top_plate(base, t, data);
 
-			landscape4p(t, m, d, data)
-			landscape_sign(data);
+			table_top_sign_p(t, m, d, data)
+			table_top_sign(data);
 
-			landscape1p(t, m, d, data)
-			landscape_handle(base, t, m, d, data);
+			table_top_handle_p(t, m, d, data)
+			table_top_handle(base, t, m, d, data);
 
-			landscape2p(t, m, data)
-			landscape_bread_back(data);
+			table_top_bread_back_p(t, m, data)
+			table_top_bread_back(data);
 		}
 
 		// 칼구멍: 상판과 손잡이 가이드를 함께 관통한다
-		landscape0p(m)
+		table_top_punch_p(m)
 		translate([0, 0, -EPSILON])
 		punch(undef, data["상판.손잡이.높이"] + EPSILON * 2, d, data);
 
 		// 나사구멍
 		for (side = [0, 1], row = [0, 1])
-			landscape3p(base, t, side, row)
-			landscape_hole(data);
+			table_top_hole_p(base, t, side, row)
+			table_top_hole(data);
 	}
 
-	landscape5p(m, d, data)
-	landscape_ghost(data);
+	table_top_ghost_p(m, d, data)
+	table_top_ghost(data);
 }
 
-landscape();
+table_top();

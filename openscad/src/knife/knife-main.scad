@@ -5,9 +5,9 @@
 		knife-main.scad		메인 (이 파일)
 		knife-data.scad		공용 수치 맵 (DEFAULT0 / DEFAULT)
 		knife-place.scad	전체 배치 래퍼 (몸체 → 벽)
-		top/				상판		top.scad, punch.scad / top-place.scad
-		middle/				중간 지지대	middle.scad / middle-place.scad
-		bottom/				하부 지지대	bottom.scad / bottom-place.scad
+		table-top/			상판		table-top.scad, punch.scad / table-top-place.scad
+		middle-support/		중간 지지대	middle-support.scad / middle-support-place.scad
+		bottom-support/		하부 지지대	bottom-support.scad / bottom-support-place.scad
 		wall/				공용(벽)	wall.scad / wall-place.scad
 
 	각 폴더의 xxx.scad 는 형상, xxx-place.scad 는 위치/회전/대칭만 하는 배치 래퍼를 둔다
@@ -15,11 +15,11 @@
 include	<knife-data.scad>
 
 use <knife-place.scad>
-use <top/top.scad>
-use <middle/middle.scad>
-use <middle/middle-place.scad>
-use <bottom/bottom.scad>
-use <bottom/bottom-place.scad>
+use <table-top/table-top.scad>
+use <middle-support/middle-support.scad>
+use <middle-support/middle-support-place.scad>
+use <bottom-support/bottom-support.scad>
+use <bottom-support/bottom-support-place.scad>
 use <wall/wall.scad>
 use <wall/wall-place.scad>
 
@@ -45,22 +45,22 @@ module main(command = 0, data = DEFAULT) {
 		wall_p(data)	foot(data);
 
 		body_p(data)
-		middle_assembly(data);
+		middle_support_assembly(data);
 	} else if (command == 1) {
-		landscape(undef, undef, undef, data);
+		table_top(undef, undef, undef, data);
 	} else if (command == 2) {
-		middle(data);
+		middle_support(data);
 	} else if (command == 3) {
-		middle_mirror_p(data)
-		middle(data);
+		middle_support_mirror_p(data)
+		middle_support(data);
 	} else if (command == 4) {
-		%bottom_ghost_body_p(data)
-		middle_assembly(data);
+		%bottom_support_ghost_body_p(data)
+		middle_support_assembly(data);
 
-		bottom_p(data)
-		bottom_assembly(data);
+		bottom_support_p(data)
+		bottom_support_assembly(data);
 	} else if (command == 5) {
-		bottom_print(data);
+		bottom_support_print(data);
 	} else if (command == 6) {
 		%wall_p(data)	wall(data);
 		wall_p(data)	foot(data);
